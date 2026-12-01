@@ -1,0 +1,13 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await b.newPage({ viewport: { width: 1100, height: 800 } });
+const errs = []; p.on('pageerror', e => errs.push(e.message));
+const net = []; p.on('response', r => { if (r.url().includes('supabase.co')) net.push(r.status() + ' ' + r.url().split('.co')[1]); });
+await p.goto('http://localhost:5200/'); await p.getByText('Zaloguj się').first().waitFor();
+console.log('demo box visible:', await p.locator('.demo-box').count() > 0);
+await p.getByPlaceholder('E-mail').fill('nie-istnieje@example.com'); await p.getByPlaceholder('Hasło (min. 6 znaków)').fill('zlehaslo1');
+await p.getByRole('button', { name: 'Zaloguj', exact: true }).click(); await p.locator('.alert').waitFor();
+console.log('login error shown:', await p.locator('.alert').innerText());
+console.log('network:', net.join(' | ')); console.log('page errors:', errs);
+await p.screenshot({ path: '/workspace/dzienniczek-screens/06-logowanie-supabase.png' });
+await b.close();
