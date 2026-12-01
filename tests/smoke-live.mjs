@@ -1,0 +1,16 @@
+import { chromium } from 'playwright-core';
+const URL = process.env.APP_URL || 'https://radekwe45-lang.github.io/dzienniczek-szkolny/';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await b.newPage({ viewport: { width: 1100, height: 800 } });
+const errs = [];
+p.on('pageerror', e => errs.push('pageerror: ' + e.message));
+p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+p.on('requestfailed', r => errs.push('failed: ' + r.url()));
+p.on('response', r => { if (r.status() >= 400) errs.push(r.status() + ' ' + r.url()); });
+await p.goto(URL, { waitUntil: 'networkidle' });
+await p.getByRole('button', { name: 'Zaloguj', exact: true }).waitFor();
+console.log('title:', await p.title());
+console.log('demo mode box present:', await p.locator('.demo-box').count() > 0);
+console.log('errors:', errs.length ? errs : 'none');
+await p.screenshot({ path: '/workspace/dzienniczek-screens/07-live-github-pages.png' });
+await b.close();
